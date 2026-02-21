@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pathfinder Navigation — Demo & Docs</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#9aa7bf;--accent:#60a5fa}
+    body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:linear-gradient(180deg,#071029 0%,#071427 100%);color:#e6eef8}
+    .container{max-width:1100px;margin:36px auto;padding:28px}
+    header{display:flex;gap:20px;align-items:center}
+    h1{margin:0;font-size:28px}
+    p.lead{color:var(--muted);margin:6px 0 18px}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:20px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);padding:18px;border-radius:12px;box-shadow:0 6px 24px rgba(2,6,23,0.6)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    button,select{background:#07203a;color:#e6eef8;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;cursor:pointer}
+    button.primary{background:linear-gradient(90deg,#2563eb,#60a5fa);color:#05203a;font-weight:600}
+    .muted{color:var(--muted);font-size:14px}
+    pre{background:#021020;padding:12px;border-radius:8px;overflow:auto;max-height:340px}
+    .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .legend{display:flex;gap:12px;align-items:center;margin-top:8px}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);font-size:13px}
+    svg{width:100%;height:560px;border-radius:8px;background:linear-gradient(180deg, rgba(6,14,24,0.6), rgba(3,7,14,0.6));display:block}
+    .footer{margin-top:18px;color:var(--muted);font-size:13px}
+    .stats{margin-top:8px;background:rgba(255,255,255,0.02);padding:10px;border-radius:8px}
+    a.inline{color:var(--accent);text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Pathfinder Navigation — Interactive</h1>
+        <p class="lead">A small website demo for the <strong>Pathfinder Navigation</strong> project. Visualize the example graph (same nodes used in the C implementation), run Dijkstra and A* in your browser, and download the original C source.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <main class="card">
+        <div class="controls">
+          <div class="pill">Click a node to set <strong>Start</strong>, then click another node to set <strong>Goal</strong>.</div>
+          <button id="btnReset">Reset</button>
+          <button id="btnRun" class="primary">Run Algorithms</button>
+          <select id="edgeMode" title="Edge display">
+            <option value="both">Show All Edges</option>
+            <option value="direct">Directional (undirected graph shown as both)</option>
+          </select>
+        </div>
+
+        <svg id="graphSVG" viewBox="-1 -1 11 7" preserveAspectRatio="xMidYMid meet" aria-label="Graph visualization"></svg>
+
+        <div class="legend">
+          <div class="pill"><span style="width:12px;height:12px;border-radius:6px;background:#8b5cf6;display:inline-block"></span> Node</div>
+          <div class="pill"><span style="width:12px;height:12px;border-radius:6px;background:#7dd3fc;display:inline-block"></span> Start</div>
+          <div class="pill"><span style="width:12px;height:12px;border-radius:6px;background:#f97316;display:inline-block"></span> Goal</div>
+          <div class="pill"><span style="width:12px;height:4px;background:#34d399;display:inline-block"></span> Dijkstra path</div>
+          <div class="pill"><span style="width:12px;height:4px;background:#fb7185;display:inline-block"></span> A* path</div>
+        </div>
+
+        <div class="stats" id="stats">No path computed yet.</div>
+        <div class="footer">Graph coordinates & edges match the reference C example. Distances are Euclidean.</div>
+      </main>
+
+      <aside class="card">
+        <h3>About</h3>
+        <p class="muted">This page provides:</p>
+        <ul>
+          <li class="muted">Interactive visualization of the example graph from the C program</li>
+          <li class="muted">In-browser implementations of Dijkstra and A* (JS)</li>
+          <li class="muted">Downloadable C source and quick compile instructions</li>
+        </ul>
+
+        <h4>Compile & Run (C)</h4>
+        <pre>gcc -O2 -std=c11 pathfinder_navigation.c -o pathfinder -lm
+./pathfinder</pre>
+        <div class="meta">
+          <button id="downloadC">Download C Source</button>
+          <a class="inline" id="openCode" href="#codeBlock">View C source on this page</a>
+        </div>
+
+        <h4 style="margin-top:12px">C Source (excerpt)</h4>
+        <pre id="codeBlock">/* Short excerpt: graph coordinates used by the demo */
+// Node indices: 0..9
+double coords[10][2] = {
+    {0,0}, {2,1}, {4,0}, {6,1}, {8,0},
+    {1,3}, {3,3}, {5,3}, {7,3}, {9,2}
+};
+        </pre>
+
+        <h4 style="margin-top:8px">License</h4>
+        <p class="muted">MIT-style example code — feel free to reuse and adapt.</p>
+      </aside>2
+    </div>
+  </div>
+
+  <script>
+    // Graph data (matches the C example)
+    const nodes = [
+      {id:0,x:0,y:0},{id:1,x:2,y:1},{id:2,x:4,y:0},{id:3,x:6,y:1},{id:4,x:8,y:0},
+      {id:5,x:1,y:3},{id:6,x:3,y:3},{id:7,x:5,y:3},{id:8,x:7,y:3},{id:9,x:9,y:2}
+    ];
+    const edgesSet = [
+      [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,2],[2,6],[6,7],[7,3],[3,7],[7,8],[8,9],[4,9],[1,6],[5,1]
+    ];
+
+    function euclid(a,b){
+      const dx=a.x-b.x, dy=a.y-b.y; return Math.hypot(dx,dy);
+    }
+
+    // Build adjacency list
+    const adj = Array(nodes.length).fill(0).map(()=>[]);
+    edgesSet.forEach(([u,v]) => {
+      const w = euclid(nodes[u], nodes[v]);
+      adj[u].push({to:v,w});
+      adj[v].push({to:u,w}); // undirected
+    });
+
+    // --- SVG rendering ---
+    const svg = document.getElementById('graphSVG');
+    const PAD = 0.5; // padding inside viewBox
+
+    // helpers to map coordinates to viewBox units (we already used viewBox -1..10 and -1..6)
+    function drawGraph(){
+      svg.innerHTML='';
+      // draw edges
+      edgesSet.forEach(([u,v])=>{
+        const nu = nodes[u], nv = nodes[v];
+        const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1', nu.x); line.setAttribute('y1', 6 - nu.y);
+        line.setAttribute('x2', nv.x); line.setAttribute('y2', 6 - nv.y);
+        line.setAttribute('stroke','#0ea5a6'); line.setAttribute('stroke-opacity','0.12'); line.setAttribute('stroke-width','0.08');
+        svg.appendChild(line);
+
+        // edge label (small)
+        const mx=(nu.x+nv.x)/2, my=(nu.y+nv.y)/2;
+        const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+        txt.setAttribute('x', mx); txt.setAttribute('y', 6 - my + 0.18);
+        txt.setAttribute('font-size','0.18'); txt.setAttribute('fill','#9fb6d1'); txt.setAttribute('opacity','0.6');
+        txt.textContent = (Math.hypot(nu.x-nv.x,nu.y-nv.y)).toFixed(2);
+        svg.appendChild(txt);
+      });
+
+      // draw nodes
+      nodes.forEach(n=>{
+        const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+        const cx = n.x, cy = 6 - n.y;
+        const circ = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        circ.setAttribute('cx', cx); circ.setAttribute('cy', cy); circ.setAttribute('r','0.23');
+        circ.setAttribute('fill','#8b5cf6'); circ.setAttribute('stroke','#001022'); circ.setAttribute('stroke-width','0.02');
+        circ.style.cursor='pointer';
+        circ.dataset.id = n.id;
+        g.appendChild(circ);
+        const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+        lbl.setAttribute('x', cx+0.32); lbl.setAttribute('y', cy+0.06); lbl.setAttribute('font-size','0.22'); lbl.setAttribute('fill','#dbeafe');
+        lbl.textContent = n.id;
+        g.appendChild(lbl);
+        svg.appendChild(g);
+      });
+    }
+
+    drawGraph();
+
+    // Interaction: click nodes to set start/goal
+    let start = null, goal = null;
+    svg.addEventListener('click', e => {
+      if (e.target.tagName === 'circle') {
+        const id = Number(e.target.dataset.id);
+        if (start === null) { start = id; showMarker(id,'start'); updateStatus(); }
+        else if (goal === null && id !== start) { goal = id; showMarker(id,'goal'); updateStatus(); }
+        else { // reset selection if both already set
+          clearMarkers(); start = id; goal = null; showMarker(id,'start'); updateStatus();
+        }
+      }
+    });
+
+    function updateStatus(){
+      const s = document.getElementById('stats');
+      if (start === null) s.textContent = 'Click a node to set START.';
+      else if (goal === null) s.textContent = `Start = ${start}. Click a different node to set GOAL.`;
+      else s.textContent = `Start = ${start}, Goal = ${goal}. Click 'Run Algorithms' to compute paths.`;
+    }
+    updateStatus();
+
+    function clearMarkers(){
+      const circles = svg.querySelectorAll('circle');
+      circles.forEach(c=>{ c.setAttribute('fill','#8b5cf6'); c.setAttribute('r','0.23'); });
+      // remove drawn path lines
+      const old = svg.querySelectorAll('.path-line'); old.forEach(x=>x.remove());
+      const oldtxt = svg.querySelectorAll('.path-label'); oldtxt.forEach(x=>x.remove());
+    }
+
+    function showMarker(nodeId, kind){
+      const circles = svg.querySelectorAll('circle');
+      circles.forEach(c=>{ if (Number(c.dataset.id) === nodeId){ if (kind==='start') { c.setAttribute('fill','#7dd3fc'); c.setAttribute('r','0.3'); } else { c.setAttribute('fill','#fb923c'); c.setAttribute('r','0.3'); } } });
+    }
+
+    document.getElementById('btnReset').addEventListener('click', ()=>{ start=null; goal=null; clearMarkers(); updateStatus(); });
+
+    // --- Algorithms (JS implementations) ---
+    function dijkstraJS(s,t){
+      const n = nodes.length; const dist = Array(n).fill(Infinity); const prev = Array(n).fill(-1);
+      dist[s]=0;
+      const pq = new MinPQ(); pq.push(s,0);
+      const visited = Array(n).fill(false);
+      while(!pq.empty()){
+        const {node,d} = pq.pop(); if (visited[node]) continue; visited[node]=true; if (node===t) break;
+        adj[node].forEach(edge=>{
+          const v = edge.to, w = edge.w;
+          if (dist[v] > dist[node] + w){ dist[v] = dist[node] + w; prev[v]=node; pq.push(v,dist[v]); }
+        });
+      }
+      return {dist:dist[t],path:reconstruct(prev,s,t)};
+    }
+
+    function astarJS(s,t){
+      const n=nodes.length; const gscore=Array(n).fill(Infinity); const fscore=Array(n).fill(Infinity); const prev=Array(n).fill(-1);
+      gscore[s]=0; fscore[s]=heur(s,t);
+      const open = new MinPQ(); open.push(s,fscore[s]); const closed=Array(n).fill(false);
+      while(!open.empty()){
+        const {node} = open.pop(); if (closed[node]) continue; if (node===t) break; closed[node]=true;
+        adj[node].forEach(edge=>{
+          const nb=edge.to; if (closed[nb]) return; const tentative = gscore[node] + edge.w;
+          if (tentative < gscore[nb]){ prev[nb]=node; gscore[nb]=tentative; fscore[nb]=tentative+heur(nb,t); open.push(nb,fscore[nb]); }
+        });
+      }
+      return {dist:gscore[t],path:reconstruct(prev,s,t)};
+    }
+
+    function heur(a,b){ return euclid(nodes[a], nodes[b]); }
+    function reconstruct(prev,s,t){ if (s===t) return [s]; if (prev[t]===-1) return []; const path=[]; let cur=t; while(cur!==-1){ path.push(cur); if (cur===s) break; cur=prev[cur]; } return path.reverse(); }
+
+    // simple binary heap priority queue (min)
+    class MinPQ{
+      constructor(){ this.data=[null]; }
+      push(node,key){ this.data.push({node,key}); let i=this.data.length-1; while(i>1 && this.data[i].key < this.data[Math.floor(i/2)].key){ [this.data[i],this.data[Math.floor(i/2)]]=[this.data[Math.floor(i/2)],this.data[i]]; i=Math.floor(i/2);} }
+      empty(){ return this.data.length<=1; }
+      pop(){ const root=this.data[1]; const last=this.data.pop(); if(this.data.length>1){ this.data[1]=last; let i=1; while(true){ let l=2*i, r=2*i+1, smallest=i; if(l<this.data.length && this.data[l].key < this.data[smallest].key) smallest=l; if(r<this.data.length && this.data[r].key < this.data[smallest].key) smallest=r; if(smallest!==i){ [this.data[i],this.data[smallest]]=[this.data[smallest],this.data[i]]; i=smallest; } else break; } } return {node:root.node,d:root.key}; }
+    }
+
+    // draw path on svg
+    function drawPath(path, colorClass){
+      if (!path || path.length===0) return;
+      for (let i=0;i<path.length-1;i++){
+        const a = nodes[path[i]], b = nodes[path[i+1]];
+        const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1', a.x); line.setAttribute('y1', 6 - a.y);
+        line.setAttribute('x2', b.x); line.setAttribute('y2', 6 - b.y);
+        line.setAttribute('stroke', colorClass === 'dijkstra' ? '#34d399' : '#fb7185');
+        line.setAttribute('stroke-width','0.18'); line.setAttribute('class','path-line'); line.setAttribute('stroke-linecap','round'); line.setAttribute('opacity','0.95');
+        svg.appendChild(line);
+      }
+    }
+
+    document.getElementById('btnRun').addEventListener('click', ()=>{
+      clearMarkers(); if (start===null || goal===null) { alert('Please set both start and goal by clicking nodes.'); return; }
+      showMarker(start,'start'); showMarker(goal,'goal');
+      const dres = dijkstraJS(start,goal);
+      const ares = astarJS(start,goal);
+      drawPath(dres.path,'dijkstra'); drawPath(ares.path,'astar');
+      const s=document.getElementById('stats');
+      s.innerHTML = `<strong>Dijkstra</strong>: distance=${isFinite(dres.dist)?dres.dist.toFixed(4):'∞'}; path=${dres.path.length?dres.path.join(' → '):'—'}<br><strong>A*</strong>: distance=${isFinite(ares.dist)?ares.dist.toFixed(4):'∞'}; path=${ares.path.length?ares.path.join(' → '):'—'}`;
+    });
+
+    // Download C source button
+    const cSource = `/*\n * pathfinder_navigation.c (from demo)\n * Build: gcc -O2 -std=c11 pathfinder_navigation.c -o pathfinder -lm\n */\n\n// (Full source available from the project)\n// Node coordinates used by the demo:\ndouble coords[10][2] = {\n    {0,0}, {2,1}, {4,0}, {6,1}, {8,0},\n    {1,3}, {3,3}, {5,3}, {7,3}, {9,2}\n};\n`;
+    document.getElementById('downloadC').addEventListener('click', ()=>{
+      const blob = new Blob([document.getElementById('codeBlock').textContent + '\n\n// Full source available in project.'], {type:'text/plain'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='pathfinder_navigation.c'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // initial small demo selection
+    start = 0; goal = 9; showMarker(start,'start'); showMarker(goal,'goal'); updateStatus();
+  </script>
+</body>
+</html>
